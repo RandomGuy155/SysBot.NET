@@ -33,79 +33,6 @@ public sealed class FilteredSettingsView<T>(T target, Func<string, bool> isVisib
 }
 
 /// <summary>
-/// Helpers defining which settings properties belong only to specific games.
-/// </summary>
-internal static class GameSettingsFilter
-{
-    private static readonly HashSet<string> SwshOnlyTimings =
-    [
-        nameof(TimingSettings.ExtraTimeLoadRaid),
-        nameof(TimingSettings.ExtraTimeOpenRaid),
-        nameof(TimingSettings.ExtraTimeEndRaid),
-        nameof(TimingSettings.ExtraTimeAddFriend),
-        nameof(TimingSettings.ExtraTimeDeleteFriend),
-    ];
-
-    private static readonly HashSet<string> BdspOnlyTimings =
-    [
-        nameof(TimingSettings.ExtraTimeLeaveUnionRoom),
-        nameof(TimingSettings.ExtraTimeOpenYMenu),
-        nameof(TimingSettings.ExtraTimeJoinUnionRoom),
-    ];
-
-    private static readonly HashSet<string> SwshOnlyQueues =
-    [
-        nameof(QueueSettings.YieldMultCountSeedCheck),
-        nameof(QueueSettings.YieldMultWaitSeedCheck),
-    ];
-
-    private static readonly HashSet<string> SwshOnlyTradeCounts =
-    [
-        nameof(TradeSettings.CompletedSurprise),
-        nameof(TradeSettings.CompletedSeedChecks),
-    ];
-
-    public static bool IsTimingVisible(GameMode mode, string propName)
-    {
-        if (SwshOnlyTimings.Contains(propName))
-            return mode == GameMode.SWSH;
-        if (BdspOnlyTimings.Contains(propName))
-            return mode == GameMode.BDSP;
-        if (propName == nameof(TimingSettings.ExtraTimeLoadPortal))
-            return mode == GameMode.SV;
-        if (propName == nameof(TimingSettings.ExtraTimeConnectOnline))
-            return mode is GameMode.SWSH or GameMode.SV;
-        return true;
-    }
-
-    public static bool IsDistributionVisible(GameMode mode, string propName)
-    {
-        if (propName == nameof(DistributionSettings.RemainInUnionRoomBDSP))
-            return mode == GameMode.BDSP;
-        return true;
-    }
-
-    public static bool IsQueueVisible(GameMode mode, string propName)
-    {
-        if (SwshOnlyQueues.Contains(propName))
-            return mode == GameMode.SWSH;
-        return true;
-    }
-
-    public static bool IsSharedLegalityVisible(string propName)
-        => propName != nameof(LegalitySettings.SetBattleVersion);
-
-    public static bool IsSharedTradeVisible(string propName)
-        => !SwshOnlyTradeCounts.Contains(propName);
-
-    public static bool IsChannelListVisible(string propName)
-        => propName != nameof(RemoteControlAccessList.AllowIfEmpty);
-
-    public static string FormatChannelList(RemoteControlAccessList list)
-        => list.List.Count == 0 ? "No channels assigned." : $"{list.List.Count} channel(s) assigned.";
-}
-
-/// <summary>
 /// PropertyGrid projection of <see cref="ProgramConfig"/> showing only settings shared across all game hubs.
 /// </summary>
 public sealed class SharedHubView(ProgramConfig config)
@@ -171,7 +98,7 @@ public sealed class SharedHubView(ProgramConfig config)
 
     [Category(BotTrade)]
     [TypeConverter(typeof(ExpandableObjectConverter))]
-    public TradeAbuseSettings TradeAbuse => Hub.TradeAbuse;
+    public FilteredSettingsView<TradeAbuseSettings> TradeAbuse { get; } = new(config.Hub.TradeAbuse, GameSettingsFilter.IsSharedTradeAbuseVisible);
 
     [Category(Integration), Description("Shared Discord bot settings (token, status, roles, sudo lists, blacklist). Assign per-game channels in each game's Hub view.")]
     [TypeConverter(typeof(ExpandableObjectConverter))]
@@ -395,7 +322,7 @@ public class GameHubView(GameMode mode, GameHubSettings game)
 
 /// <summary>
 /// PropertyGrid projection for the SWSH tab adding SWSH-only Encounter, Raid, StopCondition,
-/// SeedCheck, BattleVersion, RoleCanSeedCheck, and Surprise/SeedCheck count settings.
+/// SeedCheck, BattleVersion, RoleCanSeedCheck, TradeAbuse in-game block, and Surprise/SeedCheck count settings.
 /// </summary>
 public sealed class SwshHubView(GameHubSettings game, PokeTradeHubConfig hub) : GameHubView(GameMode.SWSH, game)
 {
@@ -444,5 +371,19 @@ public sealed class SwshHubView(GameHubSettings game, PokeTradeHubConfig hub) : 
     {
         get => hub.Trade.CompletedSeedChecks;
         set => hub.Trade.CompletedSeedChecks = value;
+    }
+
+    [Category(SwshSpecific), Description("When a person is encountered with a banned ID in SWSH, block them in-game before quitting the trade.")]
+    public bool BlockDetectedBannedUser
+    {
+        get => hub.TradeAbuse.BlockDetectedBannedUser;
+        set => hub.TradeAbuse.BlockDetectedBannedUser = value;
+    }
+
+    [Category(SwshSpecific), Description("When a person is blocked in-game in SWSH for multiple accounts, their online ID is added to BannedIDs.")]
+    public bool BanIDWhenBlockingUser
+    {
+        get => hub.TradeAbuse.BanIDWhenBlockingUser;
+        set => hub.TradeAbuse.BanIDWhenBlockingUser = value;
     }
 }

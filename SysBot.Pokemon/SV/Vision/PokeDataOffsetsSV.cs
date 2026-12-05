@@ -19,9 +19,10 @@ public class PokeDataOffsetsSV
     public IReadOnlyList<long> Trader1MyStatusPointer         { get; } = [0x473A110, 0x48, 0xB0, 0x0];
     public IReadOnlyList<long> Trader2MyStatusPointer         { get; } = [0x473A110, 0x48, 0xE0, 0x0];
     public IReadOnlyList<long> PortalBoxStatusPointer         { get; } = [0x475A0D0, 0x188, 0x350, 0xF0, 0x140, 0x78];
-    public IReadOnlyList<long> IsConnectedPointer             { get; } = [0x4739648, 0x30];
+    public IReadOnlyList<long> IsConnectedPointer             { get; } = [0x47393C8, 0x3C];
     public IReadOnlyList<long> OverworldPointer               { get; } = [0x473ADE0, 0x160, 0xE8, 0x28];
 
     public const int BoxFormatSlotSize = 0x158;
     public const ulong LibAppletWebID = 0x0100000000001043; // Current "openWeb" applet ID as of FW 23.5.0
+    public const ulong LibAppletErrorID = 0x0100000000001005; // System error dialog applet (e.g., communication error).
 }
